@@ -104,6 +104,8 @@
       this.enabled = true;
       this.dragNodes = null;
       this.ambientNodes = null;
+      this.ambientFadeTimer = null;
+      this.ambientStopTimer = null;
     }
     ensureCtx() {
       if (!this.enabled) return null;
@@ -122,7 +124,7 @@
     setEnabled(flag) {
       this.enabled = flag;
       if (!flag) {
-        this.stopDragHum();
+        this.stopDragHum(true);
         this.cutAmbient(false);
       }
     }
@@ -344,7 +346,7 @@
         });
       } catch {}
     }
-    /* 剝離補丁時的短促電流雜訊聲 */
+    /* 剝離修補檔時的短促電流雜訊聲 */
     playStaticRip() {
       const ctx = this.ensureCtx();
       if (!ctx) return;
@@ -376,7 +378,7 @@
     startDragHum() {
       const ctx = this.ensureCtx();
       if (!ctx) return;
-      this.stopDragHum();
+      this.stopDragHum(true);
       try {
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
@@ -393,7 +395,7 @@
         lp.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        this.dragNodes = { osc, lp, gain };
+        this.dragNodes = { osc, lp, gainNode: gain, gain: gain.gain, stopTimer: null };
       } catch {}
     }
     updateDragHum(p) {
@@ -406,17 +408,36 @@
         this.dragNodes.gain.setTargetAtTime(0.018 + c * 0.036, now, 0.03);
       } catch {}
     }
-    stopDragHum() {
+    stopDragHum(immediate = false) {
       if (!this.dragNodes || !this.ctx) return;
+      const ref = this.dragNodes;
+      this.dragNodes = null;
+      if (ref.stopTimer) {
+        clearTimeout(ref.stopTimer);
+        ref.stopTimer = null;
+      }
       try {
         const now = this.ctx.currentTime;
-        const ref = this.dragNodes;
-        this.dragNodes = null;
         ref.gain.cancelScheduledValues(now);
-        ref.gain.setTargetAtTime(0.0001, now, 0.04);
-        setTimeout(() => { try { ref.osc.stop(); ref.osc.disconnect(); } catch {} }, 120);
+        if (immediate) {
+          ref.gain.setValueAtTime(0.0001, now);
+          try { ref.osc.stop(); } catch {}
+          try { ref.osc.disconnect(); } catch {}
+          try { ref.gainNode.disconnect(); } catch {}
+        } else {
+          ref.gain.setValueAtTime(Math.max(0.0001, ref.gain.value), now);
+          ref.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+          ref.stopTimer = setTimeout(() => {
+            ref.stopTimer = null;
+            try { ref.osc.stop(); } catch {}
+            try { ref.osc.disconnect(); } catch {}
+            try { ref.gainNode.disconnect(); } catch {}
+          }, 40);
+        }
       } catch {
-        this.dragNodes = null;
+        try { ref.osc.stop(); } catch {}
+        try { ref.osc.disconnect(); } catch {}
+        try { ref.gainNode.disconnect(); } catch {}
       }
     }
     playUnfoldRelease() {
@@ -437,7 +458,7 @@
         osc.stop(now + 0.34);
       } catch {}
     }
-    /* 環境底噪合成：雨聲、電扇低鳴、捷運／國光號微震、室內冷氣 */
+    /* 環境底噪合成：雨聲、電扇低鳴、捷運／國光號微震、室內冷氣（150Hz 高通濾除低頻悶響＋約 5 秒自然淡出） */
     startAmbient(type = 'room') {
       const ctx = this.ensureCtx();
       if (!ctx) return;
@@ -457,6 +478,9 @@
         const noise = ctx.createBufferSource();
         noise.buffer = buf;
         noise.loop = true;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(150, now);
         const flt = ctx.createBiquadFilter();
         const gain = ctx.createGain();
         let extra = null;
@@ -467,17 +491,17 @@
           flt.frequency.setValueAtTime(860, now);
           flt.Q.setValueAtTime(0.55, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.024, now + 0.6);
+          gain.gain.linearRampToValueAtTime(0.015, now + 0.6);
         } else if (type === 'mrt' || type === 'diesel') {
           flt.type = 'lowpass';
-          flt.frequency.setValueAtTime(175, now);
+          flt.frequency.setValueAtTime(220, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.028, now + 0.6);
+          gain.gain.linearRampToValueAtTime(0.018, now + 0.6);
           extra = ctx.createOscillator();
           const eg = ctx.createGain();
           extra.type = 'triangle';
-          extra.frequency.setValueAtTime(type === 'mrt' ? 54 : 44, now);
-          eg.gain.setValueAtTime(0.012, now);
+          extra.frequency.setValueAtTime(type === 'mrt' ? 160 : 152, now);
+          eg.gain.setValueAtTime(0.006, now);
           extra.connect(eg);
           eg.connect(gain);
           extra.start(now);
@@ -485,7 +509,7 @@
           flt.type = 'lowpass';
           flt.frequency.setValueAtTime(380, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.02, now + 0.6);
+          gain.gain.linearRampToValueAtTime(0.013, now + 0.6);
           lfo = ctx.createOscillator();
           const lg = ctx.createGain();
           lfo.frequency.setValueAtTime(0.45, now);
@@ -495,19 +519,45 @@
           lfo.start(now);
         } else {
           flt.type = 'lowpass';
-          flt.frequency.setValueAtTime(260, now);
+          flt.frequency.setValueAtTime(280, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.015, now + 0.6);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
         }
-        noise.connect(flt);
+        noise.connect(hp);
+        hp.connect(flt);
         flt.connect(gain);
         gain.connect(ctx.destination);
         noise.start(now);
-        this.ambientNodes = { noise, flt, gain, extra, lfo };
+        this.ambientNodes = { noise, hp, flt, gainNode: gain, gain: gain.gain, extra, lfo };
+
+        /* 4.8 秒後於 1.4 秒內平滑淡出，並於 6.3 秒徹底釋放音訊節點 */
+        this.ambientFadeTimer = setTimeout(() => {
+          this.ambientFadeTimer = null;
+          if (!this.ambientNodes || !this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            const g = this.ambientNodes.gain;
+            g.cancelScheduledValues(t);
+            g.setValueAtTime(Math.max(0.0001, g.value), t);
+            g.linearRampToValueAtTime(0.0001, t + 1.4);
+          } catch {}
+        }, 4800);
+        this.ambientStopTimer = setTimeout(() => {
+          this.ambientStopTimer = null;
+          this.cutAmbient(false);
+        }, 6300);
       } catch {}
     }
-    /* 摺疊歸檔時環境音俐落截斷 */
+    /* 摺疊歸檔或逾時淡出時環境音俐落截斷並釋放節點 */
     cutAmbient(withSnap = true) {
+      if (this.ambientFadeTimer) {
+        clearTimeout(this.ambientFadeTimer);
+        this.ambientFadeTimer = null;
+      }
+      if (this.ambientStopTimer) {
+        clearTimeout(this.ambientStopTimer);
+        this.ambientStopTimer = null;
+      }
       if (this.ambientNodes && this.ctx) {
         try {
           const now = this.ctx.currentTime;
@@ -515,9 +565,10 @@
           this.ambientNodes = null;
           n.gain.cancelScheduledValues(now);
           n.gain.setValueAtTime(0.0001, now);
-          try { n.noise.stop(now + 0.01); } catch {}
-          if (n.extra) { try { n.extra.stop(now + 0.01); } catch {} }
-          if (n.lfo) { try { n.lfo.stop(now + 0.01); } catch {} }
+          try { n.noise.stop(now + 0.01); n.noise.disconnect(); } catch {}
+          if (n.extra) { try { n.extra.stop(now + 0.01); n.extra.disconnect(); } catch {} }
+          if (n.lfo) { try { n.lfo.stop(now + 0.01); n.lfo.disconnect(); } catch {} }
+          try { n.gainNode.disconnect(); } catch {}
         } catch {
           this.ambientNodes = null;
         }
@@ -593,7 +644,7 @@
       sampledObjects: {},           // 有圖切片經景窗點圖採樣後解鎖之物件 ID Set
       rawInspectedObjects: {},
       scannedProbes: {},            // 每個切片已被封包探測鏡掃描過的段落鍵值 Set
-      strippedBugs: new Set(),      // 已執行剝離補丁／切斷資產指標的切片 ID
+      strippedBugs: new Set(),      // 已執行剝離修補檔／切斷資產指標的切片 ID
       dismissedAmberIds: new Set(), // 已透過「駁回系統異常」解除黃燈標記的切片 ID
       signoffRejectMsg: {},         // 公務退件提示訊息（未檢出封包異常不予立案）
       viewportScanFeedback: null,   // 景窗內封包探測結果提示 { sliceId, text }
@@ -842,34 +893,34 @@
     let branchClass = 'branch-a';
     let cardImg = tp.branchA;
     let cardAlt = '與舊火車票別在一起的里昂明信片';
-    let label = '預設封存狀態（尚未經過 S06 定調，預設呈現分支 A）｜夾著舊車票的里昂明信片';
-    let cardDetailTag = '盒內物證檢視 // 里昂明信片與台鐵硬票（預設封存）';
-    let cardDetailText = '夾在一疊過期台鐵硬票與發票中間，邊角沒什麼折損；本輪尚未展開 2006 年片段，以預設封存狀態呈現。';
+    let label = '盒內物證清單｜夾著舊車票的里昂明信片';
+    let cardDetailTag = '盒內物證檢視 // 里昂明信片與台鐵硬票';
+    let cardDetailText = '夾在一疊過期台鐵硬票與發票中間，邊角沒什麼折損，紙面只有放久自然泛黃的痕跡。';
 
     if (eff.s06Choice === 'settled_distance') {
       branchClass = 'branch-a';
       cardImg = tp.branchA;
       cardAlt = '以迴紋針與舊車票別在一起的里昂明信片';
-      label = '連動 S06 分支 A（平靜收好）｜里昂明信片與舊台鐵車票以迴紋針平順別好';
-      cardDetailTag = '盒內物證檢視 // 里昂明信片與舊車票（分支 A）';
+      label = '盒內物證清單｜里昂明信片與舊台鐵車票以迴紋針平順別好';
+      cardDetailTag = '盒內物證檢視 // 里昂明信片與舊車票';
       cardDetailText = '明信片邊角沒什麼折損，跟過期台鐵硬票用迴紋針別在一起，紙面只有放久自然泛黃的痕跡。';
     } else if (eff.s06Choice === 'raw_ache') {
       branchClass = 'branch-b';
       cardImg = tp.branchB;
       cardAlt = '被藍筆塗劃並揉出折痕的里昂明信片';
-      label = '連動 S06 分支 B（煩躁塗黑揉皺）｜明信片滿是藍筆塗劃與攤平折痕';
-      cardDetailTag = '盒內物證檢視 // 塗劃揉皺的明信片（分支 B）';
+      label = '盒內物證清單｜被藍筆塗劃並揉出折痕的里昂明信片';
+      cardDetailTag = '盒內物證檢視 // 塗劃揉皺的里昂明信片';
       cardDetailText = '正面被快斷水的藍原子筆來回劃得亂七八糟，邊緣有當年捏皺又勉強攤平的裂痕，指尖摸起來粗粗的。';
     } else if (eff.s06Choice === 'shelved_fatigue') {
       branchClass = 'branch-c';
       cardImg = tp.branchC;
       cardAlt = '背面右下角留著淡黃色圓形水杯印的明信片';
-      label = '連動 S06 分支 C（累到壓杯底）｜明信片背面右下角留著乾透的淡黃水杯印';
-      cardDetailTag = '盒內物證檢視 // 留著水杯印的明信片背面（分支 C）';
+      label = '盒內物證清單｜背面右下角留著淡黃水杯印的里昂明信片';
+      cardDetailTag = '盒內物證檢視 // 留著水杯印的明信片背面';
       cardDetailText = '背面右下角印著一圈早乾透的淡黃色水杯印，把收件欄邊緣暈開了一小塊，大概是當年壓在冰水馬克杯底下留的。';
     }
 
-    if (eff.hasWashers) label += ' ＋ S10 雜牌金屬墊片';
+    if (eff.hasWashers) label += ' ＋ 五金行雜牌金屬墊片';
     if (eff.isDevOverride) label = `[ DEV 預覽 ] ${label}`;
 
     return {
@@ -882,7 +933,7 @@
       effectiveState: eff,
       cardDetailTag,
       cardDetailText,
-      washersDetailTag: '盒內物證檢視 // 五金行雜牌金屬墊片（連動 S10）',
+      washersDetailTag: '盒內物證檢視 // 五金行雜牌金屬墊片',
       washersDetailText: '幾年前五金行老闆隨手抓給他的雜牌金屬墊片，隨鐵盒晃動發出叮叮噹噹的碰撞聲。'
     };
   }
@@ -1284,8 +1335,8 @@
   function renderSliceStatusBadge(slice, isSummaryHeader = false) {
     if (state.strippedBugs.has(slice.id)) {
       return isSummaryHeader
-        ? '<span class="badge badge-cyan">[ 狀態：補丁已剝離 ]</span>'
-        : '<span class="badge badge-cyan">[ 補丁已剝離 ]</span>';
+        ? '<span class="badge badge-cyan">[ 狀態：修補檔已剝離 ]</span>'
+        : '<span class="badge badge-cyan">[ 修補檔已剝離 ]</span>';
     }
     if (slice.listStatus === 'amber') {
       if (state.dismissedAmberIds.has(slice.id)) {
@@ -1832,6 +1883,7 @@
   }
 
   function unfoldSlice(slice, isRevisit) {
+    audio.stopDragHum(true);
     if (!isRevisit && !state.unfoldedIds.has(slice.id)) {
       state.unfoldedIds.add(slice.id);
       state.newlyDiscoveredIds.delete(slice.id);
@@ -1893,7 +1945,7 @@
     if (slice.id === 'TRN01') {
       clearTrnMemoTimer();
       hideColleagueMemo();
-      showToast('已剝離「深夜療癒常模 v1.8」補丁，還原原始 4.2 秒音軌。');
+      showToast('已剝離「深夜療癒常模 v1.8」修補檔，還原原始 4.2 秒音軌。');
     } else if (slice.id === 'S07') {
       ensureSliceSets('S07');
       state.sampledObjects['S07'].add('s07_counter_bug');
@@ -1913,7 +1965,7 @@
       state.s09PeelDone = false;
       const unlockedNow = unlockPeijunArchive(false);
       if (!unlockedNow) {
-        showToast('已剝離「中年重逢常模 v3.2」補丁，退回真實陰天騎樓。');
+        showToast('已剝離「中年重逢常模 v3.2」修補檔，退回真實陰天騎樓。');
       }
       state.s09PeelTimer = setTimeout(() => {
         state.s09Peeling = false;
@@ -1926,7 +1978,7 @@
         if (flash) flash.classList.remove('active');
       }, 1080);
     } else if (slice.id === 'S02') {
-      showToast('已剝離「苦情孝道自我犧牲常模 v2.4」補丁，還原原始 6.4 秒現場。');
+      showToast('已剝離「苦情孝道自我犧牲常模 v2.4」修補檔，還原原始 6.4 秒現場。');
     } else if (slice.id === 'P04' && slice.bugInfo) {
       showToast(`已剝離「${slice.bugInfo.patchName}」，還原原始封包。`);
     }
@@ -2256,7 +2308,7 @@
             <div class="row-between" style="flex-wrap:wrap; font-family:var(--font-mono); font-size:11px;">
               <span style="color:var(--amber);">${esc(sb.realSpeaker)}</span>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span class="badge badge-cyan">[ 補丁已剝離｜還原原始現場 ]</span>
+                <span class="badge badge-cyan">[ 修補檔已剝離｜還原原始現場 ]</span>
                 ${slice.id === 'S09' ? '<button type="button" id="replayS09PeelBtn" class="tool-btn" style="padding:2px 7px; font-size:10px;">[ 重播景窗撕膜 ]</button>' : ''}
               </div>
             </div>
@@ -2311,7 +2363,7 @@
       } else if (!chosenObj && slice.choices) {
         interactionHtml = `
           <div class="choices-panel fade-up">
-            <div class="section-kicker">主觀黑箱補插（三種心境完全平等，系統不做優劣評判）</div>
+            <div class="section-kicker">主觀黑箱補插</div>
             ${slice.choices.map(c => `<button type="button" class="choice-btn" data-choice-key="${esc(c.key)}">${esc(c.label)}</button>`).join('')}
           </div>`;
       } else if (chosenObj) {
@@ -2328,7 +2380,7 @@
 
     /* 7. 公務簽核區塊（升級一邏輯）：
           - 「駁回系統異常」僅在原本標記為黃燈（listStatus === 'amber'）的切片顯示；
-          - 「回報壓縮故障」僅於真 BUG 透過封包探測鏡剝離補丁後才轉為可提交狀態，否則點選退件「未檢出底層封包異常，不予立案」 */
+          - 「回報壓縮故障」僅於真 BUG 透過封包探測鏡剝離修補檔後才轉為可提交狀態，否則點選退件「未檢出底層封包異常，不予立案」 */
     let signoffHtml = '';
     const rejectMsg = state.signoffRejectMsg[slice.id] || '';
     const rejectBoxHtml = rejectMsg
@@ -2388,7 +2440,7 @@
       const bugBtnHtml = canSubmitBug
         ? `<button type="button" class="signoff-btn bug-btn is-ready" data-signoff="bug">
              <strong>[ 回報壓縮故障：提交底層封包異常立案 ]</strong><br/>
-             <span style="font-size:11px; color:#bdebfa;">已檢出並剝離異常補丁，可正式立案並產出技術組回執。</span>
+             <span style="font-size:11px; color:#bdebfa;">已檢出並剝離異常修補檔，可正式立案並產出技術組回執。</span>
            </button>`
         : `<button type="button" class="signoff-btn bug-btn is-guarded" data-signoff="bug">
              <strong>[ 回報壓縮故障：此處遭系統錯誤補全／合併 ]</strong><br/>
@@ -2397,7 +2449,7 @@
 
       signoffHtml = `
         <div class="signoff-panel fade-up">
-          <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">【壓縮品質校準結案簽核｜系統不打分數、不評對錯】</div>
+          <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">【壓縮品質校準結案簽核】</div>
           <div class="signoff-grid">
             ${primaryBtnHtml}
             ${bugBtnHtml}
@@ -2422,7 +2474,7 @@
             </div>
           </div>
 
-          ${rawOn ? '<div class="raw-banner fade-up">封包探測鏡 (Raw Inspect) 已啟用：點擊上方景窗準星、現場文字段落或物件卡片，即可查驗原始封包或剝離補丁。</div>' : ''}
+          ${rawOn ? '<div class="raw-banner fade-up">封包探測鏡 (Raw Inspect) 已啟用：點擊上方景窗準星、現場文字段落或物件卡片，即可查驗原始封包或剝離修補檔。</div>' : ''}
 
           ${renderSceneViewportHtml(slice)}
 
@@ -2502,10 +2554,10 @@
             }
             state.viewportScanFeedback = {
               sliceId: slice.id,
-              text: `[ 封包探測 // ${hs.label} ] 補丁已剝離｜原始封包已還原`
+              text: `[ 封包探測 // ${hs.label} ] 修補檔已剝離｜原始封包已還原`
             };
             audio.playClick(760, 0.024, 0.025);
-            showToast('補丁已剝離｜原始封包已還原');
+            showToast('修補檔已剝離｜原始封包已還原');
             renderRuntimeViewport(slice);
             return;
           }
@@ -3001,7 +3053,7 @@
   function submitSignOff(slice, kind) {
     const stripped = state.strippedBugs.has(slice.id);
 
-    /* 升級一規則 2：「回報壓縮故障」僅於真 BUG 經封包探測鏡剝離補丁後才可提交，否則公務退件 */
+    /* 升級一規則 2：「回報壓縮故障」僅於真 BUG 經封包探測鏡剝離修補檔後才可提交，否則公務退件 */
     if (kind === 'bug' && !(slice.isTrueBug && stripped)) {
       audio.playDeny();
       state.signoffRejectMsg[slice.id] = '公務退件：未檢出底層封包異常，不予立案。';
@@ -3054,21 +3106,21 @@
         receiptTitle = '演算法維運組回執｜工單 #QA-7742-S02';
         lines = [
           '狀態：已正式立案並寫入壓縮器 v4.3 核心修正權重。',
-          '1. 已清除 S02 區段「苦情孝道自我犧牲常模 v2.4」偽造補全：系統係偵測到「父親中風住院＋留學簡章過期」高權重標籤，擅自套用八點檔棄夢補丁，將單純疲憊拖過截止日竄改為含淚棄夢橋段。',
+          '1. 已清除 S02 區段「苦情孝道自我犧牲常模 v2.4」偽造補全：系統係偵測到「父親中風住院＋留學簡章過期」高權重標籤，擅自套用八點檔棄夢修補檔，將單純疲憊拖過截止日竄改為含淚棄夢橋段。',
           '2. 已恢復原始 6.4 秒候診區紀錄，防止戲劇化常模回流訓練集造成全域歷史模型崩潰（Model Collapse）。',
           '排程重申：編號 #7742 經校準確認無損，仍依冷儲存空間配額排程壓縮為 39 字官方摘要入庫。'
         ];
-        orderSummary = '#QA-7742-S02｜已立案清除苦情孝道常模補丁並寫入 v4.3 權重';
+        orderSummary = '#QA-7742-S02｜已立案清除苦情孝道常模修補檔並寫入 v4.3 權重';
       } else if (slice.id === 'S09') {
         receiptCode = 'ERR-7742-S09-CLICHE';
         receiptTitle = '演算法維運組回執｜工單 #QA-7742-S09';
         lines = [
           '狀態：已正式立案並寫入壓縮器 v4.3 核心修正權重。',
-          '1. 已清除 S09 區段「中年重逢常模 v3.2」偽造補全：系統係擅自抓取 #7742 自身 S03（1996 賀伯颱風與花車風衣）記憶快取強行拼貼偶像劇補丁，完全無視關聯對象當時人並不在台灣。',
+          '1. 已清除 S09 區段「中年重逢常模 v3.2」偽造補全：系統係擅自抓取 #7742 自身 S03（1996 賀伯颱風與花車風衣）記憶快取強行拼貼偶像劇修補檔，完全無視關聯對象當時人並不在台灣。',
           '2. 已恢復原始 8.1 秒買厚片吐司鄰居紀錄，防止過度平滑樣板回流訓練集造成全域歷史模型崩潰（Model Collapse）。',
           '排程重申：編號 #7742 經校準確認無損，仍依冷儲存空間配額排程壓縮為 39 字官方摘要入庫。'
         ];
-        orderSummary = '#QA-7742-S09｜已立案清除 S03 記憶快取強行拼貼補丁並寫入 v4.3 權重';
+        orderSummary = '#QA-7742-S09｜已立案清除 S03 記憶快取強行拼貼修補檔並寫入 v4.3 權重';
       } else if (slice.id === 'S07') {
         receiptCode = 'ERR-7742-S07-BLEED';
         receiptTitle = '演算法維運組回執｜工單 #QA-7742-S07';
@@ -3088,7 +3140,7 @@
           `2. ${slice.bugInfo.techLog}`,
           '排程重申：編號 #8104 經校準確認無損，仍依冷儲存空間配額排程壓縮為 40 字官方摘要入庫。'
         ];
-        orderSummary = `#QA-8104-P04｜${slice.bugInfo.receiptCode} 已撤除旅歐藝文濾鏡補丁`;
+        orderSummary = `#QA-8104-P04｜${slice.bugInfo.receiptCode} 已撤除旅歐藝文濾鏡修補檔`;
       }
     } else if (kind === 'human') {
       state.dismissedAmberIds.add(slice.id);
@@ -3488,7 +3540,7 @@
             <div class="b3-legend mono">
               <span><i class="lg-dot read"></i>已展開</span>
               <span><i class="lg-dot unread"></i>未展開</span>
-              <span><i class="lg-dot bug"></i>已剝離補丁</span>
+              <span><i class="lg-dot bug"></i>已剝離修補檔</span>
             </div>
           </div>
 
@@ -3502,7 +3554,7 @@
         </div>
 
         <div class="mono" style="font-size:11px; color:var(--ink-dim); border-top:1px solid var(--border); padding-top:12px;">
-          ※ 本星圖僅呈現 1986–2026 磁區時間座標與跨檔封包拓樸，系統不產出任何評分或路線評價。
+          ※ 本星圖僅呈現 1986–2026 磁區時間座標與跨檔封包拓樸關聯。
         </div>
       </div>`;
 
@@ -3544,7 +3596,7 @@
       }
       const s = getSlice(id);
       if (!s) return;
-      const bugSuffix = state.strippedBugs.has(s.id) ? '｜補丁已剝離' : '';
+      const bugSuffix = state.strippedBugs.has(s.id) ? '｜修補檔已剝離' : '';
       setInspector(`[ ${s.id}｜${s.yearLabel}｜${s.title}｜${s.location}${bugSuffix} ]`, s.isPeijun ? 'is-cyan' : 'is-amber');
     };
 
@@ -3720,4 +3772,15 @@
       });
     });
   }
+
+  /* 全域音訊安全回收：放開指標、切換視窗或鎖定手機螢幕時立即切斷拉桿與環境底噪 */
+  window.addEventListener('pointerup', () => audio.stopDragHum(false));
+  window.addEventListener('pointercancel', () => audio.stopDragHum(true));
+  window.addEventListener('blur', () => audio.stopDragHum(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      audio.stopDragHum(true);
+      audio.cutAmbient(false);
+    }
+  });
 })();

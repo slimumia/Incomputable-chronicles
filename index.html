@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>不可積編年史 V2.1｜文明資料歸檔局壓縮品質校準終端 v4.2</title>
-  <meta name="description" content="高維檔案終端機考古 × 系統驅動型視覺小說：文明資料歸檔局壓縮品質校準終端 v4.2。" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>40字之外｜不可積編年史</title>
+  <meta name="description" content="高維檔案終端機考古 × 系統驅動型視覺小說：文明資料歸檔局壓縮品質校準終端 v4.2。">
   <!-- 載入繁體中文無襯線、襯線與等寬字體 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Klee+One:wght@400;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 
@@ -17,8 +17,8 @@
   <section id="view-login" class="grid-bg">
     <div class="login-card fade-up">
       <div class="login-org">文明資料歸檔局｜壓縮品質校準組</div>
-      <h1 class="login-title">不可積編年史</h1>
-      <p class="login-sub">CHRONICLES OF THE NON-INTEGRABLE // CALIBRATION TERMINAL v4.2</p>
+      <h1 class="login-title">40字之外</h1>
+      <p class="login-sub">不可積編年史 // INCOMPUTABLE CHRONICLES</p>
 
       <div class="login-meta-grid">
         <div><span class="meta-label">操作員編號</span><span>校準員 #B-204</span></div>
@@ -27,15 +27,34 @@
         <div><span class="meta-label">待檢磁區</span><span>TW-TPE 1986–2026</span></div>
       </div>
 
+      <div class="handover-memo" role="note" aria-label="夜班交接備忘">
+        <div class="handover-title">【冷儲存稽核組｜夜班交接備忘】</div>
+        <p class="handover-lead">
+          新來的？這份是今晚的終端機操作指引，先花十秒掃過再上線（至於局裡為什麼規定只能留 40 字、為什麼限制算力，有空再點右上角《局內公告》翻行政公文）：
+        </p>
+        <p class="handover-desc">
+          目前機房快取負載已達 94.2%，所有非重大歷史主檔在覆核後都會壓縮成 40 字唯讀摘要。你的工作是在壓縮前做抽樣 QA，防止壓縮器 v4.2 產出異常資料污染訓練集：
+        </p>
+        <ol class="handover-list">
+          <li><strong>黃燈誤報：</strong>清單標 [ 異常待覆核 ] 的多半只是人類正常發呆，進去確認沒問題按「駁回系統異常」消掉即可。</li>
+          <li><strong>真 Bug（演算法硬補）：</strong>v4.2 遇到資料缺損常會自動硬塞八點檔或勵志雞湯修補檔。讀到語氣假到不對勁的地方，開右上角 [ 檢視封包層 (Raw Inspect) ] 點下去剝離，才能送出「回報壓縮故障」。</li>
+          <li><strong>配額與檢索：</strong>正式案件只有 6 格算繪配額（已展開的切片重訪免扣額），靠現場採樣到的 #關鍵字 去左側反查隱藏年份。</li>
+          <li><strong>主觀黑箱補插：</strong>外部感測器拍不到內心戲，遇到空白心境節點時，請依你對當事人性格與處境的理解，補入最貼近他當下狀態的反應。</li>
+        </ol>
+        <p class="handover-foot">
+          切結書勾選後會先派一張測試單 #TRN-089 給你確認操作順手，跑完就能接正式單了。
+        </p>
+      </div>
+
       <label class="pledge-box">
-        <input id="pledgeCheckbox" type="checkbox" />
+        <input id="pledgeCheckbox" type="checkbox">
         <span class="pledge-text">
           本人已確認唯讀權限規範：抽樣結果僅用於校準壓縮器 v4.3 之演算法權重，不得、且技術上無法變更任何主檔之冷儲存歸檔排程。
         </span>
       </label>
 
       <div class="btn-row">
-        <button id="startTrainingBtn" type="button" class="btn-primary" disabled>
+        <button id="startTrainingBtn" type="button" class="btn-primary" disabled="">
           [ 簽核登入並領取入職測試工單 #TRN-089 ]
         </button>
         <button id="decoyUnlockBtn" type="button" class="btn-decoy">
@@ -58,7 +77,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-group">
-          <span class="sys-brand">文明資料歸檔局終端 v4.2</span>
+          <span class="sys-brand">40字之外｜不可積編年史 V2.1</span>
           <span id="fileIdPill" class="file-id-pill">#7742 陳建明 (1968–2026)</span>
           <button id="readonlyPillBtn" type="button" class="readonly-pill">[ 唯讀鎖定 READ-ONLY ]</button>
         </div>
@@ -71,7 +90,7 @@
           </div>
           <button id="noticesBtn" type="button" class="tool-btn">[ 局內公告 (3) ]</button>
           <button id="audioBtn" type="button" class="tool-btn">[ 音效：開 ]</button>
-          <button id="endgameBtn" type="button" class="tool-btn" disabled>[ 提前提交結案 ]</button>
+          <button id="endgameBtn" type="button" class="tool-btn" disabled="">[ 提前提交結案 ]</button>
         </div>
       </div>
     </header>
@@ -98,7 +117,7 @@
             <button id="resetSearchBtn" type="button" class="btn-link">[ 重置清單 ]</button>
           </div>
           <form id="searchForm" class="search-form">
-            <input id="searchInput" class="search-input" type="text" autocomplete="off" placeholder="輸入關鍵字（如：貓、珍奶、恰恰、餅乾、起子）" />
+            <input id="searchInput" class="search-input" type="text" autocomplete="off" placeholder="輸入關鍵字（如：貓、珍奶、恰恰、餅乾、起子）">
             <button type="submit" class="search-btn">[ 檢索 ]</button>
           </form>
           <div id="searchStatus" class="search-status"></div>
