@@ -2464,7 +2464,7 @@
           <div class="runtime-header">
             <div class="mono" style="font-size:12px; display:flex; flex-wrap:wrap; gap:6px 10px;">
               <span style="color:var(--amber);">${slice.timestamp}（${slice.age}）</span>
-              <span style="color:#998f82;">${esc(slice.location)}</span>
+              <span style="color:#998f82;">${esc(slice.location)}${slice.id === 'S09' && state.strippedBugs.has('S09') ? ' · 原始陰天影格' : (slice.id === 'S07' && state.strippedBugs.has('S07') ? ' · 磁區 #8104 已隔離' : '')}</span>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button id="rawToggleBtn" type="button" class="raw-toggle-btn ${rawOn ? 'active' : ''}">
@@ -3242,7 +3242,7 @@
   function buildDualStarMapSVG() {
     const w = 820;
     const h = 404;
-    const padL = 94;
+    const padL = 104;
     const padR = 34;
     const yTop = 152;
     const yBot = 290;
@@ -3259,7 +3259,7 @@
       return `
         <line x1="${x}" y1="116" x2="${x}" y2="${yScale}" stroke="rgba(147,158,171,0.08)" stroke-width="1" />
         <line x1="${x}" y1="${yScale - 4}" x2="${x}" y2="${yScale + 4}" stroke="rgba(147,158,171,0.34)" stroke-width="1" />
-        <text x="${x}" y="${yScale + 18}" fill="#606b79" font-size="9.5" text-anchor="middle" font-family="JetBrains Mono, monospace">${yr}</text>`;
+        <text x="${x}" y="${yScale + 20}" fill="#606b79" font-size="11.5" text-anchor="middle" font-family="JetBrains Mono, monospace">${yr}</text>`;
     }).join('');
 
     /* 拓樸弧線定義 */
@@ -3333,7 +3333,7 @@
           <g class="star-arc-group star-reveal" style="animation-delay:${(0.45 + idx * 0.14).toFixed(2)}s;" data-arc-id="${a.id}" data-arc-detail="${esc(a.detail)}" tabindex="0" role="button" aria-label="${esc(a.detail)}">
             <path d="${d}" fill="none" stroke="transparent" stroke-width="18" pointer-events="stroke" class="star-arc-hit" />
             <path d="${d}" fill="none" stroke="${strokeCol}" stroke-width="${a.kind === 'dashed' ? '1.35' : '1.6'}" ${dashAttr} filter="url(#arcGlow)" class="star-arc-path" />
-            <text x="${lx.toFixed(1)}" y="${a.labelY}" fill="${textCol}" font-size="9" text-anchor="${a.labelAnchor}" font-family="JetBrains Mono, monospace" class="star-arc-tag">${esc(a.shortLabel)}</text>
+            <text x="${lx.toFixed(1)}" y="${a.labelY}" fill="${textCol}" font-size="11.5" text-anchor="${a.labelAnchor}" font-family="JetBrains Mono, monospace" class="star-arc-tag">${esc(a.shortLabel)}</text>
           </g>`);
       });
     }
@@ -3350,7 +3350,7 @@
           <path d="${dLoop}" fill="none" stroke="transparent" stroke-width="18" pointer-events="stroke" class="star-arc-hit" />
           <path d="${dLoop}" fill="none" stroke="rgba(91,192,216,0.78)" stroke-width="1.35" stroke-dasharray="2.2 3.6" filter="url(#arcGlow)" class="star-arc-path" />
           <circle cx="${(xS09 - 4).toFixed(1)}" cy="${(yTop - 10).toFixed(1)}" r="2.2" fill="#5bc0d8" />
-          <text x="${midX.toFixed(1)}" y="74" fill="#8ad8ec" font-size="9.5" text-anchor="middle" font-family="JetBrains Mono, monospace" class="star-arc-tag">1996 ↺ 2015｜單側快取拼貼（未觸及 #8104）</text>
+          <text x="${midX.toFixed(1)}" y="74" fill="#8ad8ec" font-size="11.5" text-anchor="middle" font-family="JetBrains Mono, monospace" class="star-arc-tag">1996 ↺ 2015｜單側快取拼貼（未觸及 #8104）</text>
         </g>`);
     }
 
@@ -3364,39 +3364,39 @@
         const delay = (0.18 + idx * 0.045).toFixed(2);
 
         const coreCircle = unfolded
-          ? `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="5.6" fill="${isBottom ? '#f2eadb' : '#f2c46d'}" filter="url(#starGlow)" class="star-node-dot is-read" />
-             <circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="2.1" fill="#ffffff" class="star-node-core" />`
-          : `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="3.8" fill="#0c0e11" stroke="rgba(147,158,171,0.38)" stroke-width="1.2" class="star-node-dot is-unread" />`;
+          ? `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="6.5" fill="${isBottom ? '#f2eadb' : '#f2c46d'}" filter="url(#starGlow)" class="star-node-dot is-read" />
+             <circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="2.3" fill="#ffffff" class="star-node-core" />`
+          : `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="4.6" fill="#0c0e11" stroke="rgba(147,158,171,0.38)" stroke-width="1.3" class="star-node-dot is-unread" />`;
 
         const bugRing = stripped
-          ? `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="10.2" fill="none" stroke="#5bc0d8" stroke-width="1.25" stroke-dasharray="5.5 3 2 3" class="star-bug-ring" />`
+          ? `<circle cx="${cx.toFixed(1)}" cy="${yAxis}" r="11.5" fill="none" stroke="#5bc0d8" stroke-width="1.35" stroke-dasharray="5.5 3 2 3" class="star-bug-ring" />`
           : '';
 
         const idFill = unfolded ? (isBottom ? '#e6decb' : '#e6c483') : 'rgba(147,158,171,0.44)';
-        const hitTop = isBottom ? (yAxis - 12) : (yAxis - 26);
+        const hitTop = isBottom ? (yAxis - 14) : (yAxis - 30);
 
         return `
           <g class="star-node-group star-reveal" style="animation-delay:${delay}s;" data-node-id="${esc(s.id)}" data-node-read="${unfolded ? '1' : '0'}" tabindex="0" role="button" aria-label="${esc(s.id)} ${esc(s.yearLabel)}">
-            <rect x="${(cx - 14).toFixed(1)}" y="${hitTop}" width="28" height="38" fill="transparent" pointer-events="all" class="star-node-hit" />
+            <rect x="${(cx - 17).toFixed(1)}" y="${hitTop}" width="34" height="44" fill="transparent" pointer-events="all" class="star-node-hit" />
             ${bugRing}
             ${coreCircle}
-            <text x="${cx.toFixed(1)}" y="${labelY}" fill="${idFill}" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace" class="star-node-label">${esc(s.id)}</text>
+            <text x="${cx.toFixed(1)}" y="${labelY}" fill="${idFill}" font-size="11.5" text-anchor="middle" font-family="JetBrains Mono, monospace" class="star-node-label">${esc(s.id)}</text>
           </g>`;
       }).join('');
     };
 
-    const chenNodesHtml = renderAxisNodes(chenSlices, yTop, -16, false);
+    const chenNodesHtml = renderAxisNodes(chenSlices, yTop, -18, false);
     const peijunAxisHtml = isDual
       ? `
-        <text x="14" y="${yBot - 4}" fill="#7fd1e6" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">#8104</text>
-        <text x="14" y="${yBot + 11}" fill="#939eab" font-size="10" font-family="Noto Sans TC, sans-serif">許珮君</text>
+        <text x="14" y="${yBot - 5}" fill="#7fd1e6" font-size="13" font-weight="600" font-family="JetBrains Mono, monospace">#8104</text>
+        <text x="14" y="${yBot + 13}" fill="#939eab" font-size="12" font-family="Noto Sans TC, sans-serif">許珮君</text>
         <line x1="${padL}" y1="${yBot}" x2="${w - padR}" y2="${yBot}" stroke="rgba(91,192,216,0.28)" stroke-width="1.35" />
-        ${renderAxisNodes(peijunSlices, yBot, 22, true)}`
+        ${renderAxisNodes(peijunSlices, yBot, 24, true)}`
       : `
-        <text x="14" y="${yBot - 2}" fill="rgba(96,107,121,0.55)" font-size="10" font-family="JetBrains Mono, monospace">鄰近磁區</text>
-        <text x="14" y="${yBot + 12}" fill="rgba(96,107,121,0.45)" font-size="9.5" font-family="Noto Sans TC, sans-serif">未掛載</text>
+        <text x="14" y="${yBot - 3}" fill="rgba(96,107,121,0.55)" font-size="12" font-family="JetBrains Mono, monospace">鄰近磁區</text>
+        <text x="14" y="${yBot + 14}" fill="rgba(96,107,121,0.45)" font-size="11" font-family="Noto Sans TC, sans-serif">未掛載</text>
         <line x1="${padL}" y1="${yBot}" x2="${w - padR}" y2="${yBot}" stroke="rgba(96,107,121,0.26)" stroke-width="1.2" stroke-dasharray="5 6" />
-        <text x="${((padL + w - padR) / 2).toFixed(1)}" y="${yBot - 10}" fill="rgba(147,158,171,0.45)" font-size="10.5" text-anchor="middle" font-family="JetBrains Mono, monospace">[ 鄰近磁區未掛載 ]</text>`;
+        <text x="${((padL + w - padR) / 2).toFixed(1)}" y="${yBot - 10}" fill="rgba(147,158,171,0.45)" font-size="11.5" text-anchor="middle" font-family="JetBrains Mono, monospace">[ 鄰近磁區未掛載 ]</text>`;
 
     return `
       <svg id="b3StarMapSvg" class="b3-starmap-svg" viewBox="0 0 ${w} ${h}" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="1986–2026 雙軸時間軸拓樸星圖">
@@ -3418,7 +3418,7 @@
         </defs>
 
         <!-- 頂部極低調標尺註記 -->
-        <text x="14" y="24" fill="#606b79" font-size="9.5" letter-spacing="0.08em" font-family="JetBrains Mono, monospace">TEMPORAL TOPOLOGY // 1986–2026</text>
+        <text x="14" y="24" fill="#606b79" font-size="11" letter-spacing="0.08em" font-family="JetBrains Mono, monospace">TEMPORAL TOPOLOGY // 1986–2026</text>
 
         <!-- 年份垂直格線與底部刻度 -->
         ${gridTicksHtml}
@@ -3428,8 +3428,8 @@
         ${arcElements.join('')}
 
         <!-- 上軸：#7742 陳建明 -->
-        <text x="14" y="${yTop - 4}" fill="#d99b26" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">#7742</text>
-        <text x="14" y="${yTop + 11}" fill="#939eab" font-size="10" font-family="Noto Sans TC, sans-serif">陳建明</text>
+        <text x="14" y="${yTop - 5}" fill="#d99b26" font-size="13" font-weight="600" font-family="JetBrains Mono, monospace">#7742</text>
+        <text x="14" y="${yTop + 13}" fill="#939eab" font-size="12" font-family="Noto Sans TC, sans-serif">陳建明</text>
         <line x1="${padL}" y1="${yTop}" x2="${w - padR}" y2="${yTop}" stroke="rgba(217,155,38,0.3)" stroke-width="1.35" />
         ${chenNodesHtml}
 
@@ -3544,6 +3544,7 @@
             </div>
           </div>
 
+          <div class="b3-swipe-hint mono">[ ← 左右滑動檢視 1986–2026 完整時間軸，點擊節點可檢視詳情 → ]</div>
           <div class="svg-map-wrap b3-map-wrap">
             ${buildDualStarMapSVG()}
           </div>

@@ -3096,6 +3096,9 @@ button { cursor: pointer; }
   border: 1.4px dashed #5bc0d8;
 }
 
+.b3-swipe-hint {
+  display: none;
+}
 .b3-map-wrap {
   padding: 14px 12px 10px;
   background:
@@ -3169,6 +3172,39 @@ button { cursor: pointer; }
 .b3-inspector-bar.is-dim {
   border-color: var(--border);
   color: var(--ink-dim);
+}
+
+@media (max-width: 768px) {
+  .scene-viewport .viewport-hud {
+    display: none;
+  }
+  .endgame-right,
+  .b3-right-stack {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .b3-swipe-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+  .b3-map-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .b3-starmap-svg {
+    min-width: 680px;
+    width: 680px;
+    height: auto;
+    display: block;
+  }
+  .b3-inspector-bar {
+    font-size: 13px;
+    line-height: 1.65;
+  }
 }
 
 
