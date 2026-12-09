@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>不可積編年史 V2.1｜文明資料歸檔局壓縮品質校準終端 v4.2</title>
+  <meta name="description" content="高維檔案終端機考古 × 系統驅動型視覺小說：文明資料歸檔局壓縮品質校準終端 v4.2。" />
+  <!-- 載入繁體中文無襯線、襯線與等寬字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- ======================== 模組一：開場登入與唯讀切結 ======================== -->
+  <section id="view-login" class="grid-bg">
+    <div class="login-card fade-up">
+      <div class="login-org">文明資料歸檔局｜壓縮品質校準組</div>
+      <h1 class="login-title">不可積編年史</h1>
+      <p class="login-sub">CHRONICLES OF THE NON-INTEGRABLE // CALIBRATION TERMINAL v4.2</p>
+
+      <div class="login-meta-grid">
+        <div><span class="meta-label">操作員編號</span><span>校準員 #B-204</span></div>
+        <div><span class="meta-label">作業權限</span><span>唯讀封存（READ-ONLY）</span></div>
+        <div><span class="meta-label">校準管線</span><span>壓縮器 v4.2 → v4.3</span></div>
+        <div><span class="meta-label">待檢磁區</span><span>TW-TPE 1986–2026</span></div>
+      </div>
+
+      <label class="pledge-box">
+        <input id="pledgeCheckbox" type="checkbox" />
+        <span class="pledge-text">
+          本人已確認唯讀權限規範：抽樣結果僅用於校準壓縮器 v4.3 之演算法權重，不得、且技術上無法變更任何主檔之冷儲存歸檔排程。
+        </span>
+      </label>
+
+      <div class="btn-row">
+        <button id="startTrainingBtn" type="button" class="btn-primary" disabled>
+          [ 簽核登入並領取入職測試工單 #TRN-089 ]
+        </button>
+        <button id="decoyUnlockBtn" type="button" class="btn-decoy">
+          [ 申請解除歸檔鎖定 ]
+        </button>
+      </div>
+      <div id="decoyFeedback" class="decoy-feedback" aria-live="polite"></div>
+
+      <div class="login-footer">
+        <button id="skipTrainingBtn" type="button" class="btn-link">
+          [ 略過測試，直接進入正式工單 #7742 ]
+        </button>
+        <span class="mono" style="font-size:11px; color:var(--ink-dim);">建議初次使用先完成 2 分鐘入職測試</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== 模組三：主終端機框架 ======================== -->
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-group">
+          <span class="sys-brand">文明資料歸檔局終端 v4.2</span>
+          <span id="fileIdPill" class="file-id-pill">#7742 陳建明 (1968–2026)</span>
+          <button id="readonlyPillBtn" type="button" class="readonly-pill">[ 唯讀鎖定 READ-ONLY ]</button>
+        </div>
+
+        <div class="topbar-group">
+          <div id="quotaContainer" class="quota-box" title="已展開切片可免費重複檢視，不重複扣除配額">
+            <span style="color:var(--ink-muted);">算繪配額：</span>
+            <span id="quotaSquares" class="quota-squares"></span>
+            <span id="quotaText" style="color:var(--ink-muted);">(6/6)</span>
+          </div>
+          <button id="noticesBtn" type="button" class="tool-btn">[ 局內公告 (3) ]</button>
+          <button id="audioBtn" type="button" class="tool-btn">[ 音效：開 ]</button>
+          <button id="endgameBtn" type="button" class="tool-btn" disabled>[ 提前提交結案 ]</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 鎖定官方摘要列 -->
+    <div class="summary-strip">
+      <div class="summary-strip-inner">
+        <span id="summaryStripTag" class="summary-strip-tag">【鎖定官方摘要｜39 字】</span>
+        <p id="summaryStripText" class="summary-strip-text"></p>
+      </div>
+    </div>
+
+    <!-- 雙視窗主工作區 -->
+    <main id="view-workspace" class="workspace">
+      <aside class="sidebar">
+        <div id="archiveTabs" class="archive-tabs hidden" role="tablist" aria-label="主檔切換">
+          <button type="button" class="archive-tab active" data-archive-id="#7742" role="tab" aria-selected="true">[ #7742 陳建明 ]</button>
+          <button type="button" class="archive-tab" data-archive-id="#8104" role="tab" aria-selected="false">[ #8104 許珮君 ]</button>
+        </div>
+
+        <div id="searchPanel" class="search-panel">
+          <div class="row-between">
+            <span class="panel-kicker">【高維檢索與摘要流】</span>
+            <button id="resetSearchBtn" type="button" class="btn-link">[ 重置清單 ]</button>
+          </div>
+          <form id="searchForm" class="search-form">
+            <input id="searchInput" class="search-input" type="text" autocomplete="off" placeholder="輸入關鍵字（如：貓、珍奶、恰恰、餅乾、起子）" />
+            <button type="submit" class="search-btn">[ 檢索 ]</button>
+          </form>
+          <div id="searchStatus" class="search-status"></div>
+        </div>
+
+        <div id="sliceList" class="slice-list"></div>
+
+        <div id="clipboardPanel" class="clipboard-panel">
+          <div class="row-between">
+            <span class="panel-kicker">【詞彙剪貼簿】</span>
+            <span class="mono" style="font-size:10px; color:var(--ink-dim);">點標籤一鍵檢索</span>
+          </div>
+          <div id="clipboardTags" class="clipboard-tags"></div>
+        </div>
+      </aside>
+
+      <section id="viewport" class="viewport"></section>
+    </main>
+
+    <!-- 終局雙視窗對照畫面 -->
+    <section id="view-endgame" class="hidden"></section>
+  </div>
+
+  <!-- ======================== 三則《局內公告》彈窗 ======================== -->
+  <div id="noticesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="局內公告">
+    <div class="modal-card fade-up">
+      <div class="row-between" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+        <div>
+          <div class="mono" style="font-size:11px; color:var(--cyan);">INTERNAL MEMO // 文明資料歸檔局公文系統</div>
+          <h2 style="margin:3px 0 0; font-size:16px; color:#fff;">局內公告（3 則）</h2>
+        </div>
+        <button id="closeNoticesBtn" type="button" class="tool-btn">[ 關閉 ]</button>
+      </div>
+
+      <div id="noticesBody" class="notices-body"></div>
+    </div>
+  </div>
+
+  <!-- 同事備忘延遲引導滑出列（專供 #TRN-089 新手延遲引導） -->
+  <div id="colleagueMemo" class="colleague-memo" role="status" aria-live="polite" aria-hidden="true">
+    <div class="colleague-memo-inner">
+      <div class="colleague-memo-head">
+        <span class="mono colleague-memo-tag">INTERNAL CHAT // 隔壁工位 #B-189（私訊備忘）</span>
+        <button id="dismissMemoBtn" type="button" class="memo-close-btn" aria-label="關閉備忘">✕</button>
+      </div>
+      <p id="colleagueMemoText" class="colleague-memo-text"></p>
+      <div class="colleague-memo-actions">
+        <button id="memoOpenRawBtn" type="button" class="memo-action-btn">[ 開啟封包探測鏡 (Raw Inspect) ]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕提示訊息條（取代 alert） -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./data_peijun.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
